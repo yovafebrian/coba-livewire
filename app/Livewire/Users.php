@@ -6,10 +6,13 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class Users extends Component
 {
     public $title = 'User Page';
+
+    use WithFileUploads;
 
     #[Validate('required|string|min:3')]
     public $name = '';
@@ -19,6 +22,9 @@ class Users extends Component
 
      #[Validate('required|string|min:8')]
     public $password = '';
+
+    #[Validate('nullable|image|max:5120')] // max 5MB
+    public $avatar;
    
 
     public function createUser()
@@ -29,12 +35,17 @@ class Users extends Component
         //     'password' => 'required|string|min:8',
         // ]);
 
-        $this->validate();
+        $validated = $this->validate();
+
+        if ($this->avatar) {
+            $validated['avatar'] = $this->avatar->store('avatar', 'public');
+        }
         
         User::create([
             'name' => $this->name,
             'email' => $this->email, 
             'password' => Hash::make ($this->password),
+            'avatar' => $validated['avatar'],
         ]);
 
         $this->reset(['name', 'email', 'password']);
